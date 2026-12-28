@@ -1,6 +1,5 @@
 from datetime import date, datetime
 from decimal import Decimal
-from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -11,25 +10,18 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    func
+    func,
 )
-from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.enums import ApplicationStatus, application_status_type
 
 if TYPE_CHECKING:
     from app.models.user import User
     from app.models.note import Note
+    from app.models.application_status_history import ApplicationStatusHistory
 
-
-class ApplicationStatus(str, Enum):
-    SAVED = "saved"
-    APPLIED = "applied"
-    INTERVIEWING = "interviewing"
-    REJECTED = "rejected"
-    OFFER = "offer"
-    WITHDRAWN = "withdrawn"
 
 class Application(Base):
     __tablename__ = "applications"
@@ -85,11 +77,7 @@ class Application(Base):
     )
 
     status: Mapped[ApplicationStatus] = mapped_column(
-        SQLEnum(
-            ApplicationStatus,
-            name="application_status",
-            values_callable=lambda enum: [member.value for member in enum]
-        ),
+        application_status_type,
         nullable=False,
         server_default=ApplicationStatus.SAVED.value
     )
@@ -112,6 +100,11 @@ class Application(Base):
     )
 
     notes: Mapped[list["Note"]] = relationship(
+        back_populates="application",
+        cascade="all, delete-orphan"
+    )
+
+    status_history: Mapped[list["ApplicationStatusHistory"]] = relationship(
         back_populates="application",
         cascade="all, delete-orphan"
     )
